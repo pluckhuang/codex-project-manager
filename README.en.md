@@ -71,12 +71,18 @@ See the [manual install commands](README.md#安装) or the [official skills guid
 
 ## Everyday prompts
 
-| Prompt | Result |
+**Once the team is set up, stay in the product lead chat.** Use plain language there. The optional prompts below are useful for invoking the skill explicitly in another chat. They are not terminal commands.
+
+| When | Example prompt |
 |---|---|
-| `$project-manager Check progress` | Read-only status, risks and next step |
-| `$project-manager Run a health check` | Review roles, authorization, unresolved receipts and scheduling evidence |
-| `$project-manager Resume development` | Identify the last approved task and avoid interrupting active work |
-| `$project-manager Retest INV-7` | Compare the original failure with the exact build under review |
+| You need progress and risks | `$project-manager Check progress` |
+| A chat binding or scheduled review may be broken | `$project-manager Run a health check` |
+| Approved work was paused | `$project-manager Resume development without duplicating active work` |
+| A feature is ready for its first acceptance review | `$project-manager Verify the inventory feature against the approved requirements` |
+| A known issue has a new fix | `$project-manager Retest INV-7 on build B3` |
+| A closed issue recurs | `$project-manager Reopen INV-7 on build B4 and preserve the earlier results` |
+
+Progress and health checks are read-only. Return an open issue that failed a retest for another fix under the same ID. Reopen only after a previous closure.
 
 ## Try both paths
 
