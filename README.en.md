@@ -1,72 +1,122 @@
 # Project Manager for Codex
 
-[简体中文](README.md) · [MIT](LICENSE) · [Install](#install) · [Try the example](#try-the-example)
+[![GitHub Actions](https://github.com/pluckhuang/codex-project-manager/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/pluckhuang/codex-project-manager/actions/workflows/test.yml) · [简体中文](README.md) · [Install](#install) · [Try both paths](#try-both-paths) · [MIT](LICENSE)
 
-Pick up an unfamiliar software project with one short prompt. Project Manager helps Codex identify what shipped, what still needs evidence and which decision needs your attention. The skill includes Chinese instructions and accepts natural language. Ask for the report in English if you prefer.
+**Start from an idea or take over an existing project in one prompt.** Work through one product lead chat. With the right permissions, it coordinates engineering and independent QA, then brings the results back to you.
 
-```text
-$project-manager Take over this project. Review it first without changing code.
-```
-
-## How it works
-
-| Ask Codex | What to expect |
-|---|---|
-| `$project-manager` | Read-only orientation using the current project, Git status, documents and available chat history |
-| `$project-manager Check progress` | A short assessment of actual results, risks and next steps |
-| `$project-manager Resume development` | Identify the last approved task and check for work already in progress |
-| `$project-manager Retest INV-7` | Check the original failure, the exact build, related regressions and the closeout record |
-
-When a project needs independent review, ask Codex to set up the team once.
+Open your project in Codex and start here.
 
 ```text
-$project-manager Reuse existing chats. Create the missing product lead,
-engineering lead and independent QA chats. Start with a read-only assessment.
+$project-manager
 ```
 
-The **product lead** coordinates the work and signs off on a specific build. The **engineering lead** owns implementation, tests and project records. **Independent QA** checks the original failure and related behavior in isolation. Failed checks return to engineering under the same ID. Sign-off, acknowledgment and updating the project record are tracked separately.
+This first look is read-only. Expect a short answer about what exists, what should happen next and which decisions need you. The skill instructions are in Chinese. You can ask Codex to respond in English.
 
-The skill checks existing roles before creating new ones. Creation, messaging and recurring checks depend on available Codex tools and explicit permissions. A role description does not grant permission. You can also use the local scripts without these integrations.
+## Two ways to start
+
+### Build from scratch
+
+Open a dedicated empty directory and describe the first user task.
+
+```text
+$project-manager Start an inventory app. A warehouse clerk should be able to record a delivery and find it after refreshing the page.
+```
+
+The skill helps define the first acceptance check and prepares four drafts covering the project brief, requirements and acceptance, engineering progress, and session recovery. It preserves conflicting files. An important early decision is whether the record must persist on one device or sync across several.
+
+### Take over existing work
+
+```text
+$project-manager Take over this project. Review it before changing code.
+```
+
+Codex reviews requirements, designs, implementation, test evidence and delivery records. It separates confirmed behavior from assumptions and preserves work in progress.
+
+For example, the inventory app shows “Saved” and the existing test passes. Reloading the module reveals that every record disappears. The useful next step is to preserve that failure, then check persistence and duplicate submissions. [Reproduce the example](#try-both-paths).
+
+## Three chats, one point of contact
+
+```text
+$project-manager Reuse existing chats. Create any missing product lead, engineering lead and independent QA chats. Start with a read-only assessment.
+```
+
+```mermaid
+flowchart LR
+    U[You] -->|Goals and decisions| P[Product lead]
+    P -->|Approved work| D[Engineering lead]
+    D -->|Commit and test results| P
+    P -->|Build and original scenario| Q[Independent QA]
+    Q -->|Evidence and limits| P
+    P -->|Return for fixes or confirm closure| D
+    P -->|Results and decisions| U
+```
+
+- **Product lead** clarifies scope, assigns approved work, checks evidence and signs off on a specific build.
+- **Engineering lead** implements the change, runs tests, returns a commit and updates project records.
+- **Independent QA** reproduces the original failure in isolation and checks related behavior on the specified build.
+
+Once authorized, the product lead can coordinate these steps without asking you to relay each message. A failed check goes back to engineering under the same issue ID. The lead can reject a technically passing build if an approved user requirement remains unmet. Closure requires acknowledgment and a verified record update. A missing receipt calls for reconciliation before another dispatch.
+
+Chat creation, messaging and scheduling require compatible tools and user authorization. Creating chats does not start recurring checks. A two-role setup is also available.
 
 ## Install
 
-Ask Codex to install the [project-manager directory](project-manager/SKILL.md).
+Ask Codex to install the [skill directory](project-manager/SKILL.md).
 
 ```text
 $skill-installer Install https://github.com/pluckhuang/codex-project-manager/tree/main/project-manager
 ```
 
-For manual installation, see [the shell commands](README.md#安装). Only the project-manager directory is needed. The local inventory tools use Python 3 and Git. See the [official skills guide](https://learn.chatgpt.com/docs/build-skills).
+See the [manual install commands](README.md#安装) or the [official skills guide](https://learn.chatgpt.com/docs/build-skills). The local scripts use Python 3.10+ and Git. Automatic creation needs the local Codex desktop project and chat tools, a single project root and POSIX file locks. Without those integrations you can still run inventory and check records.
 
-## Try the example
+## Everyday prompts
 
-An inventory app says “Saved” and its test passes. The requirement says the record must survive a refresh. Does the test cover that?
+| Prompt | Result |
+|---|---|
+| `$project-manager Check progress` | Read-only status, risks and next step |
+| `$project-manager Run a health check` | Review roles, authorization, unresolved receipts and scheduling evidence |
+| `$project-manager Resume development` | Identify the last approved task and avoid interrupting active work |
+| `$project-manager Retest INV-7` | Compare the original failure with the exact build under review |
+
+## Try both paths
+
+From the repository root, use Python 3, Git and Node.js. These examples need no account or AI model.
+
+**Start a project.** Preview the four documents in an empty temporary directory. Add `--apply` to create them.
 
 ```sh
+demo="$(mktemp -d)"
+python3 -B project-manager/scripts/project.py new "$demo" --name Inventory --objective "Find a delivery after a refresh"
+```
+
+**Review an existing one.** Inventory the fixture, run the passing test, then reproduce the missing record in a fresh module instance.
+
+```sh
+python3 -B project-manager/scripts/project.py adopt examples/inventory --name Inventory --format markdown
 node examples/inventory/tests/stock.test.mjs
 node examples/reload.mjs
 ```
 
-The first test reads from the same in-memory array that it just wrote to. The second command demonstrates that a fresh module instance loses the record. It succeeds when it reproduces the issue. A separate browser test is needed to confirm the user experience.
+The second Node command succeeds when it reproduces the issue. Actual browser behavior needs a separate check.
 
-Run the standalone record checker against synthetic evidence.
+**Check the handoff.** Use the synthetic evidence in the repository.
 
 ```sh
 python3 -B project-manager/scripts/defect.py examples/verified.json --require-complete
 ```
 
-Remove `feedback.ack` from a copy and try again. The incomplete record returns exit code 1. The checker verifies consistency, leaving the authenticity of the evidence to the reviewer.
+Remove `feedback.ack` from a copy and try again. The incomplete record returns exit code 1. The checker verifies consistency. Reviewers still need to verify the original evidence.
 
-## V5 reliability and privacy
+## Reliability and privacy
 
-Ask for `$project-manager 自检` (health check) to review role bindings, authorization, unresolved receipts and scheduled work. Missing evidence is reported as unknown. A clean Git branch with a verified checkpoint can use incremental checks. A branch change, uncommitted work or missing history triggers a full inventory.
+Concurrent requests sharing the same local registry reserve a role before creation. After a timeout, verify any pending request before retrying. A clean branch with a verified checkpoint can use incremental checks. A branch change, uncommitted work or missing history triggers a full inventory.
 
-Automatic chat creation needs supported local Codex desktop tools and POSIX file locks. The single-root guard stops ambiguous projects before creation. Requests sharing one local registry are serialized per role. A timeout leaves a pending claim to reconcile before trying again. This is not a distributed lock.
+The local registry stores plain metadata under `$CODEX_HOME/project-manager/`, separate from the skill folder. Keep it private. No permissions derive from cached IDs. Read-only checks do not register projects. Windows-native creation and cross-host coordination are unverified.
 
-The optional registry stores plain metadata under `$CODEX_HOME/project-manager/`, separate from the skill folder. Keep it private. No permissions derive from cached IDs. Read-only checks do not register projects. The checker reads old records but requires matching structured acknowledgments to report completion.
-
-To upgrade, back up the old skill outside the discovery path and install the complete new skill folder. To uninstall, move the skill folder out of the discovery path. Scheduled tasks, role bindings and existing chats are separate and need individual review.
+To upgrade, back up the old skill outside the discovery path and install the new skill folder. To uninstall, move the folder out of the discovery path. Review scheduled tasks, local metadata and existing chats separately.
 
 ## Tests
 
-Use a virtual environment with Python 3.12, PyYAML, Node.js 22+ and Git. Run `sh tests/run.sh` from the repository root. The 126 tests use temporary projects and simulated chat APIs. They do not send messages, start agents or access a production deployment.
+Use Python 3.12, PyYAML 6.0.3, Node.js 22+ and Git. Run `sh tests/run.sh` from the repository root. The 126 tests use temporary projects and simulated chat APIs. They do not send messages, start agents or access a production deployment.
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
