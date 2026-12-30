@@ -1,0 +1,82 @@
+{
+  "project": "示例库存",
+  "id": "INV-7",
+  "scope": "本地模拟入库，桌面版",
+  "expected": "刷新后保留同一笔入库，重试不会重复登记",
+  "product": "pm",
+  "engineering": "dev",
+  "qa": "test",
+  "requireQA": true,
+  "cases": [
+    "刷新回查",
+    "重复提交"
+  ],
+  "rounds": [
+    {
+      "failedBuild": "B1",
+      "failure": "录屏1，刷新后记录消失",
+      "repro": "登记一件再刷新",
+      "accepted": "研发确认记录1",
+      "build": "B2",
+      "selfTest": "研发记录2",
+      "selfPassed": true,
+      "verifier": "test",
+      "dispatch": {
+        "to": "test",
+        "build": "B2",
+        "receipt": "发送1",
+        "ack": {
+          "id": "测试接收1",
+          "by": "test",
+          "action": "dispatch",
+          "round": 1,
+          "project": "示例库存",
+          "defect": "INV-7",
+          "build": "B2",
+          "receipt": "发送1"
+        }
+      },
+      "test": {
+        "by": "test",
+        "build": "B2",
+        "environment": "临时库和独立浏览器",
+        "isolated": true,
+        "evidence": "复验记录2，刷新后仍为一件，重试后数量未增加",
+        "results": {
+          "刷新回查": "pass",
+          "重复提交": "pass"
+        }
+      },
+      "approval": {
+        "by": "pm",
+        "build": "B2",
+        "decision": "close",
+        "at": "2026-01-05",
+        "evidence": "核准记录2",
+        "limits": "未覆盖生产环境"
+      },
+      "feedback": {
+        "to": "dev",
+        "build": "B2",
+        "receipt": "发送2",
+        "ack": {
+          "id": "研发确认2",
+          "by": "dev",
+          "action": "feedback",
+          "round": 1,
+          "project": "示例库存",
+          "defect": "INV-7",
+          "build": "B2",
+          "receipt": "发送2"
+        }
+      },
+      "sync": {
+        "by": "dev",
+        "build": "B2",
+        "record": "文档提交C3",
+        "readback": "总控回读验收表第7行",
+        "consistent": true
+      }
+    }
+  ]
+}

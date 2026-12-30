@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目研发管理"
+  short_description: "接管已有项目，自检协作状态，跟踪研发、独立复验与交付"
+  default_prompt: "$project-manager"
