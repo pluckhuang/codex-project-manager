@@ -2,26 +2,35 @@
 
 [简体中文](README.md) · [Install](#install) · [User guide](docs/guide.md#english) · [MIT](LICENSE)
 
-**A Codex skill that coordinates product, engineering and independent QA.** You set the goals and make decisions. The product lead tracks delivery and verifies results on new or existing projects.
+**Make Codex work like a software team.**
+
+This Codex skill coordinates design, engineering and independent QA. Start a new project or take over an existing one from a single chat with the product lead.
 
 ## Why use it?
 
-- **Less back-and-forth** — Request changes, check progress and get results in one chat.
-- **Stay on track** — Compare work with the original goals and acceptance criteria.
-- **Independent checks** — A separate QA chat tests the feature and retests fixes.
+- **Less back-and-forth** — Request changes, track progress and get results in one chat.
+- **Stay on track** — Check work against the original goals and acceptance criteria.
+- **Independent QA** — A separate chat tests features and retests fixes.
 - **Pick up where you left off** — Project records preserve progress and decisions across chats.
 
 ## How it works
 
+The product lead coordinates the engineering lead and independent QA. Dashed lines show optional roles. [Role guide in Chinese](project-manager/references/specialists.md)
+
 ```mermaid
 flowchart TD
-    U["You"] <-->|Goals and updates| P["Product lead"]
-    P <-->|Builds and fixes| D["Engineering lead"]
-    P <-->|Tests and feedback| Q["Independent QA"]
+    U["You"] <--> P["Product lead"]
+    P <--> D["Engineering lead"]
+    P <--> Q["Independent QA"]
+    P -.-> UX["Product design<br/>UI/UX design"]
+    D -.-> DEV["Frontend<br/>Backend"]
+    D -.-> OPS["AI and algorithms<br/>Delivery and operations"]
 
     style P fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
     style D fill:#ecfdf5,stroke:#10b981,color:#065f46
     style Q fill:#fff7ed,stroke:#f97316,color:#9a3412
+    classDef optional fill:#f8fafc,stroke:#64748b,stroke-dasharray:4 3,color:#334155
+    class UX,DEV,OPS optional
 ```
 
 Cross-chat coordination requires compatible tools and your permission. Scheduled checks are opt-in.
@@ -31,12 +40,12 @@ Cross-chat coordination requires compatible tools and your permission. Scheduled
 Send this message in Codex.
 
 ```text
-$skill-installer Install project-manager from https://github.com/pluckhuang/codex-project-manager/tree/main/project-manager
+$skill-installer https://github.com/pluckhuang/codex-project-manager/tree/main/project-manager
 ```
 
 ## Quick start
 
-Open your project directory and type this in Codex.
+Open your project directory and send this in Codex.
 
 ```text
 $project-manager
@@ -46,18 +55,13 @@ Get a read-only summary of progress, next steps and open decisions. In an empty 
 
 | Goal | Example prompt |
 |---|---|
-| Start a project | `$project-manager Start an inventory app. Keep deliveries visible after a page refresh.` |
+| Start a project | `$project-manager Start an inventory app` |
 | Take over a project | `$project-manager Take over this project. Review it without changing code.` |
-| Set up a team | `$project-manager Reuse existing chats and create any missing product lead, engineering lead and independent QA chats.` |
+| Set up a team | `$project-manager Set up the project team. Reuse existing chats.` |
+| Add specialists | `$project-manager Add UI/UX design and frontend engineering roles.` |
 
-## Everyday use
+Then just ask the product lead.
 
-Just ask the product lead.
-
-> Are we still on track with the original goals?
->
-> Resume the last approved task. Skip work already in progress.
->
-> Check that deliveries survive a refresh and that submitting twice records only one delivery. Arrange fixes and report back after QA retests.
+> Have UI/UX review how we record deliveries on mobile. Ask frontend to fix any issues. Report back after QA checks that records survive a refresh and submitting twice creates only one entry.
 
 [Two-minute demo](docs/guide.md#demo) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
