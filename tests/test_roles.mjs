@@ -414,3 +414,54 @@ test('V5 desktop registry adapter handles Unicode and shell punctuation as data'
  assert.equal(saved.root,args.root)
  assert.equal(saved.pending.qa.request,r.request)
 })
+
+test('V5.1 routes handoff guidance to the intended roles, including specialists',async()=>{
+ const m=mock()
+ const roles=['product','qa','engineering','ux']
+ const result=await setup({...approved,roles,approval:{projectId:'pr1',roles}},m.api)
+ assert.deepEqual(result.issues,[])
+ assert.equal(m.sent.length,roles.length)
+ const rules={product:'监督周期',engineering:'自测和回归',qa:'本轮验证'}
+ for(const key of roles){
+  const request=m.sent.find(q=>q.title===result.roles[key].title)
+  assert.ok(request)
+  const {prompt}=request
+  assert.ok(prompt.includes('首轮只读'))
+  assert.ok(prompt.includes('references/efficiency.md'))
+  for(const [owner,rule] of Object.entries(rules)){
+   assert.equal(prompt.includes(rule),owner===key,key+' / '+owner)
+  }
+ }
+})
+
+test('V5.1 resume preserves bindings, avoids transcript reads and leaves idle work alone',async()=>{
+ const m=mock()
+ const team=await setup(approved,m.api)
+ const owner=m.rows.find(t=>t.id===team.roles.engineering.threadId)
+ owner.status={type:'idle'}
+ const before=structuredClone(m.rows)
+ const reads=[]
+ const api={
+  projects:m.api.projects,
+  threads:m.api.threads,
+  registry:q=>{
+   assert.equal(q.op,'read')
+   return m.api.registry(q)
+  },
+  read:q=>{
+   assert.equal(q.includeTurns,false)
+   reads.push(q.threadId)
+   return m.api.read(q)
+  }
+ }
+ const resumed=await setup({...quick,entry:'resume'},api)
+ assert.deepEqual(resumed.issues,[])
+ assert.deepEqual(reads.sort(),before.map(t=>t.id).sort())
+ assert.deepEqual(m.rows,before)
+ assert.equal(resumed.revision,team.revision)
+ assert.equal(resumed.roles.engineering.status,'idle')
+ for(const [role,plan] of Object.entries(resumed.roles)){
+  assert.equal(plan.threadId,team.roles[role].threadId)
+  assert.equal(plan.action,'reuse')
+ }
+})
