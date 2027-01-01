@@ -1,0 +1,131 @@
+name: Release
+# Preview on workflow changes or manual runs. Only a new stable tag can publish.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+env:
+  REV: ${{ github.sha }}
+  TZ: UTC
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release version and public file list
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$(awk '/^## / {print $2; exit}' CHANGELOG.md)"
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git merge-base --is-ancestor "$REV" origin/main
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$tag" = "$GITHUB_REF_NAME"
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$REV"
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          test "$(git rev-parse HEAD)" = "$REV"
+          git ls-tree -r "$REV" -- project-manager | awk '$1!="100644" {exit 1}'
+          git ls-tree -r --name-only "$REV" -- project-manager > "$RUNNER_TEMP/files"
+          sed 's|^|project-manager/|' <<'FILES' | LC_ALL=C sort | diff - "$RUNNER_TEMP/files"
+          LICENSE
+          SKILL.md
+          agents/openai.yaml
+          references/continuity.md
+          references/defect-check.md
+          references/defects.md
+          references/efficiency.md
+          references/entry.md
+          references/example.md
+          references/health.md
+          references/lifecycle.md
+          references/operations.md
+          references/sessions.md
+          references/specialists.md
+          references/takeover.md
+          scripts/defect.py
+          scripts/health.py
+          scripts/intake.py
+          scripts/project.py
+          scripts/registry-client.js
+          scripts/registry.py
+          scripts/roles.js
+          scripts/start.py
+          FILES
+          archive="$RUNNER_TEMP/project-manager-$tag.zip"
+          git archive --format=zip -o "$archive" "$REV" -- project-manager
+          unzip -q "$archive" -d "$RUNNER_TEMP/installed"
+          shasum -a 256 "$archive"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+      - run: python3 -m pip install PyYAML==6.0.3
+      - run: TEST_SKILL="$RUNNER_TEMP/installed/project-manager" sh tests/run.sh
+
+      - name: Record the tested package checksum
+        id: package
+        run: |
+          sha=$(shasum -a 256 "$RUNNER_TEMP/project-manager-$TAG.zip" | cut -d' ' -f1)
+          echo "sha256_$RUNNER_OS=$sha" >> "$GITHUB_OUTPUT"
+          echo "Verified $TAG at $REV ($sha)" >> "$GITHUB_STEP_SUMMARY"
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256_Linux }}
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rebuild the tested archive and extract release notes
+        env:
+          EXPECTED: ${{ needs.verify.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$REV"
+          archive="project-manager-$TAG.zip"
+          git archive --format=zip -o "$archive" "$REV" -- project-manager
+          printf '%s  %s\n' "$EXPECTED" "$archive" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          git show "$REV:CHANGELOG.md" | awk '/^## / {n++; next} n==1' > notes.md
+          grep -q '[^[:space:]]' notes.md
+          cat >> notes.md <<EOF
+          ## 安装与升级
+
+          下载 \`$archive\` 和 \`SHA256SUMS\`，运行 \`shasum -a 256 -c SHA256SUMS\` 校验。解压后将 \`project-manager\` 放入 \`~/.codex/skills/\`。升级前请备份本地定制内容。
+
+          [中文指南](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/README.md) · [English quick start](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/README.en.md)
+          EOF
+      - name: Create release without replacing older versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "Project Manager for Codex $TAG" --notes-file notes.md \
+            "project-manager-$TAG.zip" SHA256SUMS
