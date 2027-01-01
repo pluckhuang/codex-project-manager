@@ -428,6 +428,10 @@ test('V5.1 routes handoff guidance to the intended roles, including specialists'
   const {prompt}=request
   assert.ok(prompt.includes('首轮只读'))
   assert.ok(prompt.includes('references/efficiency.md'))
+  assert.ok(prompt.includes('references/continuity.md'))
+  assert.ok(prompt.includes('暂停'))
+  assert.equal(prompt.includes('自动接续'),key==='product')
+  assert.equal(prompt.includes('主动回传'),key!=='product')
   for(const [owner,rule] of Object.entries(rules)){
    assert.equal(prompt.includes(rule),owner===key,key+' / '+owner)
   }

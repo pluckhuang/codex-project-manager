@@ -218,6 +218,9 @@
       '这是项目的'+role.label+'角色会话。请使用 $project-manager 的角色工作流程。不要再次初始化项目或创建会话。',
       '项目资料如下，仅用来定位项目和了解目标。', JSON.stringify({name,root,projectId,objective}),
       binding, role.duty,
+      role.key === 'product'
+        ? '后续收到交验按 references/continuity.md 核实证据、去重并在授权内自动接续。暂停优先，定时检查仅作项目级兜底。'
+        : '后续获准任务在交验、重要变化、阻塞或阶段结束时按 references/continuity.md 主动回传产品总控。先核实发送方直接授权与暂停范围，不重复发送。',
       '按需读差异和异常，保留完整证据与验收范围。长任务优先等完成通知，交接或压缩恢复时按 references/efficiency.md 核对现场。',
       ...(role.execution ? [role.execution] : []),
       ...(quick && role.key==='product' ? [

@@ -16,11 +16,15 @@
   "hostId":"local","root":"/example/inventory","projectId":"p1",
   "roles":{"product":{"id":"a","status":"idle"},"engineering":{"id":"b","status":"active"},"qa":{"id":"c","status":"idle"}},
   "authorized":{"engineering":"b","qa":"c"},
-  "schedules":[{"id":"s1","target":"a","status":"ACTIVE","lastResult":"completed"}],
+  "returnTargets":{"engineering":"a","qa":"a"},
+  "expectedIntervalMinutes":720,
+  "schedules":[{"intervalMinutes":720,"id":"s1","target":"a","status":"ACTIVE","lastResult":"completed"}],
   "scheduleExpected":true,"phase":"试用","baseline":"v1",
   "duplicates":false,"deliveryMissing":false,"unverified":false
 }
 ```
+
+按[回传规则](continuity.md)逐个核对需要回传的角色。可选 returnTargets 以发送角色为键，值为在该角色核实直接授权的总控 ID，未核实填 null。未列角色不参与自动比对。授权、实际送达、总控接续分别取证。固定周期可传项目约定 expectedIntervalMinutes 和实际 intervalMinutes，单位为分钟，示例周期仅供演示。未传期望周期时不推断频率。
 
 仅列出当前项目同一用途的任务。授权映射只用于对照实际接收方，不能赋予权限。回执和范围仍须独立验证。没有事实输入时只能输出本地检查与客户端待核实项。自检不自动修复。
 

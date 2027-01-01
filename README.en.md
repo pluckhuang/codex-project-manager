@@ -33,7 +33,7 @@ flowchart TD
     class UX,DEV,OPS optional
 ```
 
-Cross-chat coordination requires compatible tools and your permission. Scheduled checks are opt-in.
+Cross-chat coordination requires compatible tools and your permission. In V5.2, each authorized role can report results and blockers directly to the product lead. On receipt, the lead checks evidence and pending work before taking the next approved step. Paused development stays paused. Scheduled checks are an opt-in fallback per project.
 
 ## Install
 

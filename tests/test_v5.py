@@ -230,6 +230,13 @@ class TestRegistry(unittest.TestCase):
                "schedules":[{"id":"night","target":"lead","status":"ACTIVE","lastResult":"completed"}]}
         saved=self.store("read")
         self.assertEqual(review_facts(saved,facts),[])
+        facts.update(returnTargets={"qa":"lead"},expectedIntervalMinutes=360)
+        self.assertTrue(review_facts(saved,facts))
+        facts["schedules"][0]["intervalMinutes"]=360
+        self.assertEqual(review_facts(saved,facts),[])
+        self.assertTrue(review_facts(saved,dict(facts,expectedIntervalMinutes=60)))
+        for target in (None,"tester","old-lead"):
+            self.assertTrue(review_facts(saved,dict(facts,returnTargets={"qa":target})))
         self.assertTrue(review_facts(saved,dict(facts,projectId="other")))
         self.assertTrue(review_facts(saved,dict(facts,authorized={})))
         self.assertTrue(review_facts(saved,dict(facts,schedules=facts["schedules"]*2)))

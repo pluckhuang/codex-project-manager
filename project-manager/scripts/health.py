@@ -95,9 +95,19 @@ def review_facts(saved, facts):
     for key in ("engineering", "qa"):
         if key in roles and facts.get("authorized", {}).get(key) != roles[key]:
             problems.append(key + " 的直接发送授权待核实")
+    if "returnTargets" in facts:
+        targets = facts["returnTargets"]
+        if not isinstance(targets, dict):
+            raise ValueError("回传授权需提供发送角色到总控的映射")
+        for key, target in targets.items():
+            if key == "product" or key not in roles or not roles.get("product") or target != roles["product"]:
+                problems.append(key + " 的回传授权或总控绑定待核实")
     for field, label in (("baseline", "产品基线"), ("phase", "阶段")):
         if field in cp and facts.get(field) != cp[field]:
             problems.append(label + "变化或未核实")
+    expected = facts.get("expectedIntervalMinutes")
+    if expected is not None and (type(expected) is not int or expected <= 0):
+        raise ValueError("项目兜底周期需为正整数分钟")
     schedules = facts.get("schedules")
     if not isinstance(schedules, list):
         problems.append("定期检查未核实")
@@ -113,6 +123,10 @@ def review_facts(saved, facts):
             problems.append("任务未启用或状态未知")
         elif task.get("lastResult") != "completed":
             problems.append("未见最近一次成功执行的证据")
-    elif "schedule" in cp or facts.get("scheduleExpected") is True:
+        if expected is not None and isinstance(task, dict):
+            actual = task.get("intervalMinutes")
+            if type(actual) is not int or actual != expected:
+                problems.append("定期检查周期与项目约定不符或未核实")
+    elif "schedule" in cp or facts.get("scheduleExpected") is True or expected is not None:
         problems.append("未找到登记的定时任务")
     return problems
